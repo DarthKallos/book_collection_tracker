@@ -1,5 +1,6 @@
-# Builds a signed APK and publishes it as a GitHub Release whenever you push a
-# version tag, e.g.:   git tag v1.1.0 && git push origin v1.1.0
+# Builds a signed APK and publishes it as a GitHub Release. Two ways to start it:
+#   - On GitHub: Actions tab -> Release -> Run workflow -> enter a version like 1.1.0
+#   - From git:  git tag v1.1.0 && git push origin v1.1.0
 # Installed copies of the app see the new release the next time they open.
 #
 # One-time setup (repo Settings → Secrets and variables → Actions):
@@ -14,6 +15,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, e.g. 1.1.0 (must be higher than the last release)"
+        required: true
 
 permissions:
   contents: write
@@ -47,8 +53,14 @@ jobs:
           SHELFIE_KEYSTORE_PASSWORD: ${{ secrets.SHELFIE_KEYSTORE_PASSWORD }}
           SHELFIE_KEY_ALIAS: ${{ secrets.SHELFIE_KEY_ALIAS }}
           SHELFIE_KEY_PASSWORD: ${{ secrets.SHELFIE_KEY_PASSWORD }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -n "$INPUT_VERSION" ]; then VERSION="$INPUT_VERSION"; else VERSION="${GITHUB_REF_NAME}"; fi
+          VERSION="${VERSION#v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,3}$'; then
+            echo "::error::Version must look like 1.2.0 (got '$VERSION')"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           chmod +x gradlew
           ./gradlew assembleRelease \
             -PversionName="$VERSION" \
@@ -58,5 +70,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Shelfie ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: Shelfie-*.apk
           generate_release_notes: true

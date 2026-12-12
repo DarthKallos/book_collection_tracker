@@ -82,7 +82,8 @@ In the repo, go to **Settings → Secrets and variables → Actions** and add:
 `SHELFIE_KEYSTORE_BASE64` (the base64 output), `SHELFIE_KEYSTORE_PASSWORD`,
 `SHELFIE_KEY_ALIAS` (`shelfie`) and `SHELFIE_KEY_PASSWORD`.
 
-**Each release:**
+**Each release:** on GitHub, open the **Actions** tab, choose **Release**, click **Run workflow**,
+and enter the new version number (e.g. `1.1.0`). Or from a terminal:
 ```bash
 git tag v1.1.0
 git push origin v1.1.0
