@@ -64,6 +64,14 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.example.shelfie.data.pretty
 import com.example.shelfie.lookup.BookCandidate
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -96,6 +104,23 @@ fun ScanScreen(
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(context, "No camera app found", Toast.LENGTH_SHORT).show()
         }
+    }
+    val scanBarcode = {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_UPC_A)
+            .enableAutoZoom()
+            .build()
+        GmsBarcodeScanning.getClient(context, options)
+            .startScan()
+            .addOnSuccessListener { code -> code.rawValue?.let { scanVm.onBarcodeScanned(it) } }
+            .addOnFailureListener {
+                Toast.makeText(
+                    context,
+                    "The barcode scanner isn't ready yet. Check your connection and try again in a moment.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        Unit
     }
     val openGallery = {
         pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -133,7 +158,7 @@ fun ScanScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (val s = state) {
-                ScanState.Idle -> IdleContent(openCamera, openGallery, query, scanVm::search)
+                ScanState.Idle -> IdleContent(scanBarcode, openCamera, openGallery, query, scanVm::search)
                 is ScanState.Working -> Working(s.message)
                 is ScanState.Results -> ResultsContent(
                     state = s,
@@ -142,6 +167,7 @@ fun ScanScreen(
                     onQueryChange = { scanVm.query.value = it },
                     onSearch = { scanVm.search(query) },
                     onPick = { scanVm.openDraft(it) },
+                    onBarcode = scanBarcode,
                     onRetake = openCamera,
                     onManual = { scanVm.openDraft(null) },
                 )
@@ -152,6 +178,7 @@ fun ScanScreen(
 
 @Composable
 private fun IdleContent(
+    onBarcode: () -> Unit,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
     query: String,
@@ -159,40 +186,55 @@ private fun IdleContent(
 ) {
     var text by remember { mutableStateOf(query) }
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        Modifier
+            .fillMaxSize()
+            .imePadding() // keep everything above the keyboard
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Icon(
-            Icons.Default.QrCodeScanner, null,
-            Modifier.size(88.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("Snap the cover", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Take a clear, straight-on photo of the front cover. For a perfect match, " +
-                "photograph the barcode on the back instead.",
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onCamera, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Default.CameraAlt, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Take photo")
-        }
-        Spacer(Modifier.height(10.dp))
-        FilledTonalButton(onClick = onGallery, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Default.PhotoLibrary, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Choose from gallery")
-        }
-        Spacer(Modifier.height(28.dp))
-        Text("…or search by title, author or ISBN", style = MaterialTheme.typography.labelLarge)
+        Text("Search by title, author or ISBN", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(8.dp))
         SearchField(text, { text = it }, { onSearch(text) })
+
+        Spacer(Modifier.height(24.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(Modifier.weight(1f))
+            Text(
+                "  or scan it  ",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HorizontalDivider(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(20.dp))
+
+        Button(onClick = onBarcode, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Icon(Icons.Default.QrCodeScanner, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Scan barcode")
+        }
+        Text(
+            "Most accurate. Use the ISBN barcode on the back cover.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp),
+        )
+        FilledTonalButton(onClick = onCamera, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Icon(Icons.Default.CameraAlt, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Photograph the cover")
+        }
+        Text(
+            "Take a clear, straight-on photo of the front cover.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp),
+        )
+        OutlinedButton(onClick = onGallery, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Icon(Icons.Default.PhotoLibrary, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Choose a photo from gallery")
+        }
     }
 }
 
@@ -233,10 +275,11 @@ private fun ResultsContent(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onPick: (BookCandidate) -> Unit,
+    onBarcode: () -> Unit,
     onRetake: () -> Unit,
     onManual: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             if (photoPath != null) {
                 AsyncImage(
@@ -282,18 +325,11 @@ private fun ResultsContent(
 
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(onClick = onRetake, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Default.CameraAlt, null)
-                Spacer(Modifier.width(6.dp))
-                Text("Retake")
-            }
-            OutlinedButton(onClick = onManual, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Default.Edit, null)
-                Spacer(Modifier.width(6.dp))
-                Text("Add manually")
-            }
+            SmallAction(Icons.Default.QrCodeScanner, "Barcode", onBarcode, Modifier.weight(1f))
+            SmallAction(Icons.Default.CameraAlt, "Photo", onRetake, Modifier.weight(1f))
+            SmallAction(Icons.Default.Edit, "Manual", onManual, Modifier.weight(1f))
         }
     }
 }
@@ -340,5 +376,18 @@ private fun CandidateCard(c: BookCandidate, onClick: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SmallAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, maxLines = 1)
     }
 }

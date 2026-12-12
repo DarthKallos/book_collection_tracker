@@ -92,6 +92,8 @@ dependencies {
     // Google Play services instead of bundling them, which keeps the APK much smaller.
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
+    // Live barcode scanner screen (provided by Google Play services; no camera permission needed)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // Drag-to-reorder for the custom sort
     implementation("sh.calvin.reorderable:reorderable:2.4.3")

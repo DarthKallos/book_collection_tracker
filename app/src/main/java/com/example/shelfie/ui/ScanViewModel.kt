@@ -84,6 +84,31 @@ class ScanViewModel(
         }
     }
 
+    /** Result from the live barcode scanner. */
+    fun onBarcodeScanned(raw: String) {
+        val digits = raw.filter(Char::isDigit)
+        // A barcode scan replaces any earlier cover photo, which belonged to a different attempt
+        photoPath?.let { File(it).delete() }
+        photoPath = null
+        job?.cancel()
+        job = viewModelScope.launch {
+            query.value = digits
+            val isIsbn = digits.length == 13 && (digits.startsWith("978") || digits.startsWith("979"))
+            if (!isIsbn) {
+                state.value = ScanState.Results(emptyList(), null,
+                    "That barcode ($digits) isn't an ISBN. Look for one starting with 978 or 979. " +
+                        "On some paperbacks it's inside the front cover. Or search by title.")
+                return@launch
+            }
+            state.value = ScanState.Working("Looking up ISBN $digits…")
+            val hits = BookLookup.byIsbn(digits)
+            state.value = ScanState.Results(
+                hits, digits,
+                if (hits.isEmpty()) "No book found for ISBN $digits. Check your connection, or search by title." else null,
+            )
+        }
+    }
+
     fun search(text: String) {
         query.value = text
         if (text.isBlank()) return

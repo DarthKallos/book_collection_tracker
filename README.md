@@ -4,6 +4,7 @@ Take a photo of a book cover and Shelfie looks the book up for you. You can then
 your collection as a list or as a virtual bookshelf.
 
 ## Features
+- **Add by barcode.** Scan the ISBN barcode on the back cover with the live scanner for an exact match.
 - **Add by photo.** Take a picture of the cover or pick one from your gallery. The photo is
   read on the phone with Google ML Kit:
   - If an **ISBN barcode** is in the photo (back cover), Shelfie uses it for an exact match.
