@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,7 +59,7 @@ private val brass = Color(0xFFD8B46A)
 /**
  * Books stand on wooden shelves, cover-out. When sorted by author or series,
  * each author/series starts a new shelf with a little brass label.
- * Tap a book to open it; long-press to change Read / Unread / For Trade.
+ * Tap a book to open it; long-press to change its status.
  */
 @Composable
 fun BookshelfView(
@@ -150,7 +151,13 @@ private fun ShelfBook(
             .shadow(6.dp, RoundedCornerShape(3.dp))
             .combinedClickable(onClick = { onOpen(book) }, onLongClick = { menu = true })
     ) {
-        BookCover(book, Modifier.fillMaxSize())
+        // Wanted books aren't owned yet, so they appear faded on the shelf
+        BookCover(
+            book,
+            Modifier.fillMaxSize().then(
+                if (book.status == ReadStatus.WANTED) Modifier.alpha(0.5f) else Modifier
+            ),
+        )
 
         when (book.status) {
             ReadStatus.READ -> Box(
@@ -164,8 +171,8 @@ private fun ShelfBook(
             ) {
                 Icon(Icons.Default.Check, "Read", tint = Color.White, modifier = Modifier.size(12.dp))
             }
-            ReadStatus.FOR_TRADE -> Text(
-                "FOR TRADE",
+            ReadStatus.FOR_TRADE, ReadStatus.WANTED -> Text(
+                if (book.status == ReadStatus.WANTED) "WANTED" else "FOR TRADE",
                 color = Color.White,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
@@ -174,7 +181,7 @@ private fun ShelfBook(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(ReadStatus.FOR_TRADE.color().copy(alpha = 0.92f))
+                    .background(book.status.color().copy(alpha = 0.92f))
                     .padding(vertical = 2.dp),
                 textAlign = TextAlign.Center,
             )

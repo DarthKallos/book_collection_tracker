@@ -48,6 +48,7 @@ fun ReadStatus.color(): Color = when (this) {
     ReadStatus.READ -> Color(0xFF2E7D32)
     ReadStatus.UNREAD -> Color(0xFF607D8B)
     ReadStatus.FOR_TRADE -> Color(0xFFE08A00)
+    ReadStatus.WANTED -> Color(0xFF1E88E5)
 }
 
 private val coverPalette = listOf(

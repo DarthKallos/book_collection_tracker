@@ -6,6 +6,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.shelfie.data.Book
 import com.example.shelfie.lookup.BookCandidate
 import com.example.shelfie.lookup.BookLookup
 import com.example.shelfie.lookup.CoverScanner
@@ -32,6 +33,9 @@ class ScanViewModel(
 ) : AndroidViewModel(app) {
 
     val state = MutableStateFlow<ScanState>(ScanState.Idle)
+
+    /** The book being reviewed before it's saved. Nothing is in the database until Save. */
+    val draft = MutableStateFlow<Book?>(null)
     val query = MutableStateFlow("")
     private var job: Job? = null
 
@@ -94,7 +98,8 @@ class ScanViewModel(
             val scan = runCatching { CoverScanner.scan(app, uri) }.getOrNull()
             if (scan == null) {
                 state.value = ScanState.Results(emptyList(), null,
-                    "Couldn't read that photo. Type the title below instead.")
+                    "Couldn't read that photo. If the app was just installed, the cover reader " +
+                        "may still be downloading. Try again in a minute, or type the title below.")
                 return@launch
             }
 
@@ -129,6 +134,38 @@ class ScanViewModel(
             if (hits.isEmpty()) "No matches. Check your connection, or try just the title." else null,
         )
     }
+
+    /** Opens the review screen for a search result, or a blank book for manual entry. */
+    fun openDraft(candidate: BookCandidate?) {
+        draft.value = if (candidate != null) {
+            Book(
+                title = candidate.title,
+                authors = candidate.authors.joinToString(", "),
+                series = candidate.series,
+                seriesNumber = candidate.seriesNumber,
+                isbn = candidate.isbn,
+                publisher = candidate.publisher,
+                publishedDate = candidate.publishedDate,
+                pageCount = candidate.pageCount,
+                description = candidate.description,
+                coverUrl = candidate.coverUrl,
+                photoPath = photoPath,
+            )
+        } else {
+            val text = query.value
+            val digits = text.filter(Char::isDigit)
+            val isIsbn = (digits.length == 10 || digits.length == 13) && text.count(Char::isLetter) <= 1
+            Book(
+                title = if (isIsbn) "" else text.trim(),
+                isbn = if (isIsbn) digits else null,
+                photoPath = photoPath,
+                useOwnPhoto = photoPath != null,
+            )
+        }
+    }
+
+    /** Back to the search results without saving. */
+    fun closeDraft() { draft.value = null }
 
     private var saved = false
 

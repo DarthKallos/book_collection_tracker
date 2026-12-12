@@ -7,13 +7,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.shelfie.data.AppDatabase
 import com.example.shelfie.data.Book
 import com.example.shelfie.data.ReadStatus
-import com.example.shelfie.lookup.BookCandidate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +63,22 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun setFilter(status: ReadStatus?) { _filter.value = status }
     fun setQuery(q: String) { _query.value = q }
 
+    /** Series already on the shelf, offered as choices when editing a book. */
+    val seriesOptions: StateFlow<List<SeriesOption>> = allBooks.map { all ->
+        all.orEmpty()
+            .filter { !it.series.isNullOrBlank() }
+            .groupBy { it.series!!.trim().lowercase() }
+            .map { (_, group) ->
+                SeriesOption(
+                    // use the most common spelling
+                    name = group.groupingBy { it.series!!.trim() }.eachCount().maxBy { it.value }.key,
+                    highestNumber = group.mapNotNull { it.seriesNumber }.maxOrNull(),
+                    count = group.size,
+                )
+            }
+            .sortedBy { titleKey(it.name) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     fun bookFlow(id: Long): Flow<Book?> = dao.observe(id)
 
     fun setStatus(book: Book, status: ReadStatus) = viewModelScope.launch {
@@ -76,36 +92,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         book.photoPath?.let { withContext(Dispatchers.IO) { File(it).delete() } }
     }
 
-    suspend fun addBook(candidate: BookCandidate?, photoPath: String?, typedText: String): Long {
-        val order = dao.nextOrder()
-        val book = if (candidate != null) {
-            Book(
-                title = candidate.title,
-                authors = candidate.authors.joinToString(", "),
-                series = candidate.series,
-                seriesNumber = candidate.seriesNumber,
-                isbn = candidate.isbn,
-                publisher = candidate.publisher,
-                publishedDate = candidate.publishedDate,
-                pageCount = candidate.pageCount,
-                description = candidate.description,
-                coverUrl = candidate.coverUrl,
-                photoPath = photoPath,
-                customOrder = order,
-            )
-        } else {
-            val digits = typedText.filter(Char::isDigit)
-            val isIsbn = digits.length == 10 || digits.length == 13
-            Book(
-                title = if (isIsbn || typedText.isBlank()) "Untitled" else typedText.trim(),
-                isbn = if (isIsbn) digits else null,
-                photoPath = photoPath,
-                useOwnPhoto = photoPath != null,
-                customOrder = order,
-            )
-        }
-        return dao.insert(book)
-    }
+    /** Adds a book the user has reviewed and saved. Returns its id. */
+    suspend fun insertNew(book: Book): Long =
+        dao.insert(book.copy(id = 0, customOrder = dao.nextOrder(), dateAdded = System.currentTimeMillis()))
 
     /**
      * Saves a drag-and-drop arrangement. Works even when a filter is active:

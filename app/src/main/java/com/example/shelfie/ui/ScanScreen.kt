@@ -73,13 +73,15 @@ fun ScanScreen(
     scanVm: ScanViewModel,
     libraryVm: LibraryViewModel,
     onBack: () -> Unit,
-    onAdded: (Long) -> Unit,
+    onSaved: () -> Unit,
 ) {
     val state by scanVm.state.collectAsState()
     val query by scanVm.query.collectAsState()
+    val draft by scanVm.draft.collectAsState()
+    val seriesOptions by libraryVm.seriesOptions.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var adding by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         scanVm.onPhotoTaken(ok)
@@ -98,15 +100,25 @@ fun ScanScreen(
     val openGallery = {
         pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
-    val add: (BookCandidate?) -> Unit = { candidate ->
-        if (!adding) {
-            adding = true
-            scope.launch {
-                val id = libraryVm.addBook(candidate, scanVm.photoPath, query)
-                scanVm.markSaved()
-                onAdded(id)
-            }
-        }
+    // Review page: the book is only added when the user taps Save.
+    draft?.let { book ->
+        BookEditor(
+            initial = book,
+            isNew = true,
+            seriesOptions = seriesOptions,
+            onSave = { edited ->
+                if (!saving) {
+                    saving = true
+                    scope.launch {
+                        libraryVm.insertNew(edited)
+                        scanVm.markSaved()
+                        onSaved()
+                    }
+                }
+            },
+            onClose = { scanVm.closeDraft() },
+        )
+        return
     }
 
     Scaffold(
@@ -129,9 +141,9 @@ fun ScanScreen(
                     query = query,
                     onQueryChange = { scanVm.query.value = it },
                     onSearch = { scanVm.search(query) },
-                    onPick = add,
+                    onPick = { scanVm.openDraft(it) },
                     onRetake = openCamera,
-                    onManual = { add(null) },
+                    onManual = { scanVm.openDraft(null) },
                 )
             }
         }
@@ -254,7 +266,7 @@ private fun ResultsContent(
         }
         if (state.candidates.isNotEmpty()) {
             Text(
-                "Tap the matching book to add it",
+                "Tap the matching book to review and save it",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )

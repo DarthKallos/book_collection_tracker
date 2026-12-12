@@ -10,15 +10,21 @@ your collection as a list or as a virtual bookshelf.
   - Otherwise it reads the **largest text on the cover** (usually the title and author)
     and searches **Google Books** and **Open Library**. You tap the right match from the results.
   - You can edit the search text, retake the photo, or add the book by hand.
+  - Nothing is added until you review the details and tap **Save**. If you try to leave first,
+    the app warns you that the book won't be saved.
 - **Two views:** a list with section headers, and a wooden bookshelf with the covers facing out.
 - **Sort** by Title (ignores "The/A/An"), Author (by last name), Series (in reading order),
   or **Custom** (drag the ≡ handles in list view; the bookshelf follows the same order).
-- **Status** for each book: **Read**, **Unread**, **For Trade**
+- **Status** for each book: **Unread**, **Read**, **For Trade**, **Wanted**
   - Filter chips at the top show how many books have each status
   - Change a status by tapping the pill in list view, long-pressing a book on the shelf, or on the detail screen
-  - On the shelf, books you've read get a green check and books for trade get a "FOR TRADE" band
+  - On the shelf, books you've read get a green check and books for trade get a "FOR TRADE" band.
+    Wanted books (ones you don't own yet) appear faded with a blue "WANTED" band.
 - **Detail screen:** edit the title, authors, series and number, ISBN, publisher and notes.
-  You can also switch to your own photo as the cover.
+  You can also switch to your own photo as the cover. Changes are saved when you tap **Save**,
+  and the app warns you before you leave with unsaved changes.
+- **Series picker:** the Series field lists the series already on your shelf, so you can pick one
+  instead of typing it. Picking a series fills in the next number if the # field is empty.
 - Search your collection by title, author, series or ISBN.
 - Everything is stored on the phone in a Room (SQLite) database. You don't need an account.
 
@@ -29,7 +35,9 @@ your collection as a list or as a virtual bookshelf.
    - In the emulator, "Take photo" uses the virtual camera. "Choose from gallery" is easier
      for testing: drag a cover image onto the emulator first.
 
-Requires Android 8.0 (API 26) or newer.
+Requires Android 8.0 (API 26) or newer with Google Play services. The cover reader is
+downloaded through Play services when the app is installed, so the first scan may need a
+minute and an internet connection.
 
 ## Tips for good scans
 - Fill the frame with the cover, straight on, in good light.

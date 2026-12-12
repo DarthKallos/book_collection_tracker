@@ -40,7 +40,9 @@ android {
     buildTypes {
         release {
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            // Strip unused code and resources to keep the download small
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -86,9 +88,10 @@ dependencies {
     // Cover images
     implementation("io.coil-kt:coil-compose:2.7.0")
 
-    // On-device cover reading (text + ISBN barcode)
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // On-device cover reading (text + ISBN barcode). These use the models shared through
+    // Google Play services instead of bundling them, which keeps the APK much smaller.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
 
     // Drag-to-reorder for the custom sort
     implementation("sh.calvin.reorderable:reorderable:2.4.3")

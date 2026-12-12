@@ -8,6 +8,7 @@ enum class ReadStatus(val label: String) {
     UNREAD("Unread"),
     READ("Read"),
     FOR_TRADE("For Trade"),
+    WANTED("Wanted"),
 }
 
 @Entity(tableName = "books")

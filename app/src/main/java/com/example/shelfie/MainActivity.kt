@@ -46,9 +46,7 @@ class MainActivity : ComponentActivity() {
                             scanVm = scanVm,
                             libraryVm = libraryVm,
                             onBack = { nav.popBackStack() },
-                            onAdded = { id ->
-                                nav.navigate("book/$id") { popUpTo("library") }
-                            },
+                            onSaved = { nav.popBackStack("library", inclusive = false) },
                         )
                     }
                     composable(

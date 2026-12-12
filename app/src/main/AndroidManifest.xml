@@ -21,6 +21,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Download the cover-reading models when the app is installed -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,barcode" />
+
         <!-- Lets the camera app write the cover photo into our private storage -->
         <provider
             android:name="androidx.core.content.FileProvider"
