@@ -35,7 +35,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,6 +56,11 @@ import com.example.shelfie.data.Book
 import com.example.shelfie.data.ReadStatus
 import com.example.shelfie.data.pretty
 import com.example.shelfie.data.seriesLabel
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Edit
+import com.example.shelfie.data.CoverFiles
 import kotlin.math.floor
 
 /** A series already on the shelf, offered as a choice when editing a book. */
@@ -89,6 +93,11 @@ fun BookEditor(
     var notes by rememberSaveable(initial) { mutableStateOf(initial.notes) }
     var status by rememberSaveable(initial) { mutableStateOf(initial.status) }
     var useOwnPhoto by rememberSaveable(initial) { mutableStateOf(initial.useOwnPhoto) }
+    var coverUrl by rememberSaveable(initial) { mutableStateOf(initial.coverUrl) }
+    var photoPath by rememberSaveable(initial) { mutableStateOf(initial.photoPath) }
+    // Photos taken on this page; removed again if they end up unused
+    var newPhotos by rememberSaveable(initial) { mutableStateOf(arrayListOf<String>()) }
+    var showCoverPicker by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -103,16 +112,27 @@ fun BookEditor(
         notes = notes,
         status = status,
         useOwnPhoto = useOwnPhoto,
+        coverUrl = coverUrl,
+        photoPath = photoPath,
     )
     val canSave = title.isNotBlank()
     val hasUnsaved = isNew || edited != initial
 
     fun save() {
-        if (canSave) onSave(edited)
+        if (!canSave) return
+        // Tidy up photos that are no longer used by this book
+        newPhotos.filter { it != edited.photoPath }.forEach(CoverFiles::delete)
+        if (initial.photoPath != null && initial.photoPath != edited.photoPath) CoverFiles.delete(initial.photoPath)
+        onSave(edited)
+    }
+
+    fun discard() {
+        newPhotos.forEach(CoverFiles::delete)
+        onClose()
     }
 
     fun tryLeave() {
-        if (hasUnsaved) confirmLeave = true else onClose()
+        if (hasUnsaved) confirmLeave = true else discard()
     }
 
     BackHandler { tryLeave() }
@@ -162,14 +182,7 @@ fun BookEditor(
                 }
             }
 
-            Header(edited)
-
-            if (initial.photoPath != null && !initial.coverUrl.isNullOrBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Use my photo as the cover", Modifier.weight(1f))
-                    Switch(checked = useOwnPhoto, onCheckedChange = { useOwnPhoto = it })
-                }
-            }
+            Header(edited, onCoverClick = { showCoverPicker = true })
 
             Text("Status", style = MaterialTheme.typography.titleSmall)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -244,10 +257,33 @@ fun BookEditor(
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { confirmLeave = false; onClose() }) { Text("Don't save") }
+                    TextButton(onClick = { confirmLeave = false; discard() }) { Text("Don't save") }
                     TextButton(onClick = { confirmLeave = false }) { Text("Keep editing") }
                 }
             },
+        )
+    }
+
+    if (showCoverPicker) {
+        CoverPickerSheet(
+            title = title.trim(),
+            authors = authors,
+            isbn = isbn.trim().ifBlank { null },
+            currentCoverUrl = coverUrl,
+            originalCoverUrl = initial.coverUrl,
+            photoPath = photoPath,
+            usingPhoto = photoPath != null && (useOwnPhoto || coverUrl.isNullOrBlank()),
+            onPickUrl = { url ->
+                coverUrl = url
+                useOwnPhoto = false
+            },
+            onPickPhoto = { useOwnPhoto = true },
+            onNewPhoto = { path ->
+                newPhotos = ArrayList(newPhotos + path)
+                photoPath = path
+                useOwnPhoto = true
+            },
+            onDismiss = { showCoverPicker = false },
         )
     }
 
@@ -328,9 +364,29 @@ private fun SeriesField(
 }
 
 @Composable
-private fun Header(b: Book) {
+private fun Header(b: Book, onCoverClick: () -> Unit) {
     Row {
-        BookCover(b, Modifier.size(width = 112.dp, height = 168.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier
+                    .size(width = 112.dp, height = 168.dp)
+                    .clickable(onClickLabel = "Change cover", onClick = onCoverClick)
+            ) {
+                BookCover(b, Modifier.fillMaxSize())
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Edit, null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(6.dp).size(16.dp),
+                    )
+                }
+            }
+            TextButton(onClick = onCoverClick) { Text("Change cover") }
+        }
         Spacer(Modifier.width(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(

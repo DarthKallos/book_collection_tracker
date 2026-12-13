@@ -22,8 +22,10 @@ your collection as a list or as a virtual bookshelf.
   - On the shelf, books you've read get a green check and books for trade get a "FOR TRADE" band.
     Wanted books (ones you don't own yet) appear faded with a blue "WANTED" band.
 - **Detail screen:** edit the title, authors, series and number, ISBN, publisher and notes.
-  You can also switch to your own photo as the cover. Changes are saved when you tap **Save**,
+  Changes are saved when you tap **Save**,
   and the app warns you before you leave with unsaved changes.
+- **Cover picker:** tap the cover on the book page to see other editions' covers from Google Books
+  and Open Library, your own photo, or take a new photo, then pick the one that matches your copy.
 - **Series picker:** the Series field lists the series already on your shelf, so you can pick one
   instead of typing it. Picking a series fills in the next number if the # field is empty.
 - Search your collection by title, author, series or ISBN.
