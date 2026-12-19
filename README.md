@@ -13,7 +13,12 @@ your collection as a list or as a virtual bookshelf.
   - You can edit the search text, retake the photo, or add the book by hand.
   - Nothing is added until you review the details and tap **Save**. If you try to leave first,
     the app warns you that the book won't be saved.
-- **Two views:** a list with section headers, and a wooden bookshelf with the covers facing out.
+- **Three views:** a list with section headers, a wooden bookshelf with the covers facing out,
+  and **Spine mode**, where books stand spine-out like a real shelf. Each spine shows as much of
+  the title as fits plus the author, takes its color from the cover, and is thicker for longer books.
+- **Settings:** books per shelf (3–6), automatic Title Case for titles, trimming white borders
+  from covers, exporting lists (CSV file or shared text), and an About section with the version
+  and an update check.
 - **Sort** by Title (ignores "The/A/An"), Author (by last name), Series (in reading order),
   or **Custom** (drag the ≡ handles in list view; the bookshelf follows the same order).
 - **Status** for each book: **Unread**, **Read**, **For Trade**, **Wanted**

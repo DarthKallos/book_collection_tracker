@@ -61,7 +61,7 @@ fun coverColorFor(title: String): Color = coverPalette[abs(title.hashCode()) % c
 /** The book's cover image, or a generated cloth-bound cover if there isn't one. */
 @Composable
 fun BookCover(book: Book, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val model = book.coverModel()
+    val model = rememberCoverModel(book.coverModel())
     Box(modifier.clip(RoundedCornerShape(3.dp))) {
         if (model == null) {
             GeneratedCover(book.title, book.authors, compact)

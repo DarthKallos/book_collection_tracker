@@ -9,7 +9,7 @@ enum class SortMode(val label: String) {
     CUSTOM("Custom"),
 }
 
-enum class ViewMode { LIST, SHELF }
+enum class ViewMode { LIST, SHELF, SPINE }
 
 private val leadingArticle = Regex("""^(the|a|an)\s+""", RegexOption.IGNORE_CASE)
 private val nameSuffixes = setOf("jr", "sr", "ii", "iii", "iv", "phd", "md")

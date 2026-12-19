@@ -166,7 +166,7 @@ fun ScanScreen(
                     query = query,
                     onQueryChange = { scanVm.query.value = it },
                     onSearch = { scanVm.search(query) },
-                    onPick = { scanVm.openDraft(it) },
+                    onPick = { scanVm.openDraft(it, libraryVm.titleCase.value) },
                     onBarcode = scanBarcode,
                     onRetake = openCamera,
                     onManual = { scanVm.openDraft(null) },
@@ -340,9 +340,10 @@ private fun CandidateCard(c: BookCandidate, onClick: () -> Unit) {
         Row(Modifier.padding(10.dp)) {
             Box(Modifier.size(width = 56.dp, height = 84.dp).clip(RoundedCornerShape(3.dp))) {
                 val authors = c.authors.joinToString(", ")
-                if (c.coverUrl != null) {
+                val coverModel = rememberCoverModel(c.coverUrl)
+                if (coverModel != null) {
                     SubcomposeAsyncImage(
-                        model = c.coverUrl,
+                        model = coverModel,
                         contentDescription = c.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

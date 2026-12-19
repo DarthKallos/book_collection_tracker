@@ -247,7 +247,7 @@ private fun CoverTile(
             .clickable(onClick = onClick)
     ) {
         SubcomposeAsyncImage(
-            model = model,
+            model = rememberCoverModel(model) ?: model,
             contentDescription = label ?: "Cover option",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),

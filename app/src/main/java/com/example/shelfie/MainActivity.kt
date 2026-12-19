@@ -12,7 +12,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.shelfie.ui.BookDetailScreen
 import com.example.shelfie.ui.LibraryScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.example.shelfie.ui.LibraryViewModel
+import com.example.shelfie.ui.LocalTrimCovers
+import com.example.shelfie.ui.SettingsScreen
 import com.example.shelfie.ui.ScanScreen
 import com.example.shelfie.ui.ScanViewModel
 import com.example.shelfie.ui.theme.ShelfieTheme
@@ -31,13 +36,23 @@ class MainActivity : ComponentActivity() {
                 // Checks GitHub for a newer release each time the app opens
                 val updateVm: UpdateViewModel = viewModel()
                 UpdatePrompt(updateVm)
+                val trimCovers by libraryVm.trimCovers.collectAsState()
 
+                CompositionLocalProvider(LocalTrimCovers provides trimCovers) {
                 NavHost(navController = nav, startDestination = "library") {
                     composable("library") {
                         LibraryScreen(
                             vm = libraryVm,
                             onAddBook = { nav.navigate("scan") },
                             onOpenBook = { id -> nav.navigate("book/$id") },
+                            onSettings = { nav.navigate("settings") },
+                        )
+                    }
+                    composable("settings") {
+                        SettingsScreen(
+                            vm = libraryVm,
+                            updateVm = updateVm,
+                            onBack = { nav.popBackStack() },
                         )
                     }
                     composable("scan") {
@@ -59,6 +74,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                         )
                     }
+                }
                 }
             }
         }

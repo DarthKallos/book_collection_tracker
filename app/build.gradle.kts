@@ -97,4 +97,6 @@ dependencies {
 
     // Drag-to-reorder for the custom sort
     implementation("sh.calvin.reorderable:reorderable:2.4.3")
+
+    testImplementation("junit:junit:4.13.2")
 }

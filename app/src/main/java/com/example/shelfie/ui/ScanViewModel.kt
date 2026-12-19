@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.shelfie.data.Book
+import com.example.shelfie.data.TitleCase
 import com.example.shelfie.lookup.BookCandidate
 import com.example.shelfie.lookup.BookLookup
 import com.example.shelfie.lookup.CoverScanner
@@ -161,10 +162,10 @@ class ScanViewModel(
     }
 
     /** Opens the review screen for a search result, or a blank book for manual entry. */
-    fun openDraft(candidate: BookCandidate?) {
+    fun openDraft(candidate: BookCandidate?, titleCase: Boolean = false) {
         draft.value = if (candidate != null) {
             Book(
-                title = candidate.title,
+                title = if (titleCase) TitleCase.apply(candidate.title).ifEmpty { candidate.title } else candidate.title,
                 authors = candidate.authors.joinToString(", "),
                 series = candidate.series,
                 seriesNumber = candidate.seriesNumber,

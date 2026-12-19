@@ -12,6 +12,9 @@ interface BookDao {
     @Query("SELECT * FROM books")
     fun observeAll(): Flow<List<Book>>
 
+    @Query("SELECT * FROM books")
+    suspend fun getAll(): List<Book>
+
     @Query("SELECT * FROM books WHERE id = :id")
     fun observe(id: Long): Flow<Book?>
 

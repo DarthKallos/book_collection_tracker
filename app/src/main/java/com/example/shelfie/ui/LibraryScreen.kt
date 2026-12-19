@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ViewWeek
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.shelfie.data.Book
 import com.example.shelfie.data.ReadStatus
@@ -53,6 +56,7 @@ fun LibraryScreen(
     vm: LibraryViewModel,
     onAddBook: () -> Unit,
     onOpenBook: (Long) -> Unit,
+    onSettings: () -> Unit,
 ) {
     val all by vm.allBooks.collectAsState()
     val books by vm.books.collectAsState()
@@ -60,6 +64,8 @@ fun LibraryScreen(
     val view by vm.view.collectAsState()
     val filter by vm.filter.collectAsState()
     val query by vm.query.collectAsState()
+    val shelfColumns by vm.shelfColumns.collectAsState()
+    var viewMenu by remember { mutableStateOf(false) }
 
     var searching by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
@@ -122,11 +128,29 @@ fun LibraryScreen(
                             }
                         }
                     }
-                    IconButton(onClick = {
-                        vm.setView(if (view == ViewMode.LIST) ViewMode.SHELF else ViewMode.LIST)
-                    }) {
-                        if (view == ViewMode.LIST) Icon(Icons.Default.GridView, "Bookshelf view")
-                        else Icon(Icons.AutoMirrored.Filled.ViewList, "List view")
+                    Box {
+                        IconButton(onClick = { viewMenu = true }) {
+                            Icon(view.icon(), "Change view")
+                        }
+                        DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                            Text(
+                                "View as",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            ViewMode.entries.forEach { mode ->
+                                DropdownMenuItem(
+                                    text = { Text(mode.label()) },
+                                    leadingIcon = { Icon(mode.icon(), null) },
+                                    trailingIcon = if (mode == view) ({ Icon(Icons.Default.Check, null) }) else null,
+                                    onClick = { vm.setView(mode); viewMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, "Settings")
                     }
                 },
             )
@@ -150,6 +174,11 @@ fun LibraryScreen(
                 )
                 list.isEmpty() -> EmptyState("No matches", "Try a different filter or search.")
                 view == ViewMode.SHELF -> BookshelfView(
+                    list, sort, shelfColumns,
+                    onOpen = { onOpenBook(it.id) },
+                    onStatus = { b, s -> vm.setStatus(b, s) },
+                )
+                view == ViewMode.SPINE -> SpineShelfView(
                     list, sort,
                     onOpen = { onOpenBook(it.id) },
                     onStatus = { b, s -> vm.setStatus(b, s) },
@@ -189,4 +218,16 @@ private fun StatusFilterRow(all: List<Book>, selected: ReadStatus?, onSelect: (R
             )
         }
     }
+}
+
+private fun ViewMode.label(): String = when (this) {
+    ViewMode.LIST -> "List"
+    ViewMode.SHELF -> "Bookshelf (covers)"
+    ViewMode.SPINE -> "Spine mode"
+}
+
+private fun ViewMode.icon(): ImageVector = when (this) {
+    ViewMode.LIST -> Icons.AutoMirrored.Filled.ViewList
+    ViewMode.SHELF -> Icons.Default.GridView
+    ViewMode.SPINE -> Icons.Default.ViewWeek
 }

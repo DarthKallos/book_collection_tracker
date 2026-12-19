@@ -36,6 +36,13 @@ class UpdateViewModel : ViewModel() {
     }
 
     fun dismiss() { _update.value = null }
+
+    /** Manual check from Settings. Returns true if a newer version was found (the dialog then shows). */
+    suspend fun checkNow(): Boolean {
+        val found = UpdateChecker.check()
+        _update.value = found
+        return found != null
+    }
 }
 
 @Composable

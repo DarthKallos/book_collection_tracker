@@ -51,8 +51,8 @@ import kotlin.math.abs
 
 private data class Shelf(val label: String?, val books: List<Book>)
 
-private val wallTop = Color(0xFF4A3227)
-private val wallBottom = Color(0xFF2E1F18)
+internal val wallTop = Color(0xFF4A3227)
+internal val wallBottom = Color(0xFF2E1F18)
 private val plankColors = listOf(Color(0xFFB08968), Color(0xFF8B5E3C), Color(0xFF5E3B22))
 private val brass = Color(0xFFD8B46A)
 
@@ -65,6 +65,7 @@ private val brass = Color(0xFFD8B46A)
 fun BookshelfView(
     books: List<Book>,
     sort: SortMode,
+    columns: Int,
     onOpen: (Book) -> Unit,
     onStatus: (Book, ReadStatus) -> Unit,
 ) {
@@ -74,7 +75,7 @@ fun BookshelfView(
         val sidePad = 14.dp
         val gap = 8.dp
         val usable = maxWidth - sidePad * 2
-        val perRow = (usable / 96.dp).toInt().coerceAtLeast(3)
+        val perRow = columns.coerceIn(3, 6)
         val bookWidth = (usable - gap * (perRow - 1)) / perRow
 
         val shelves = remember(books, sort, perRow) {
@@ -123,18 +124,20 @@ private fun ShelfRow(
                 )
             }
         }
-        // the plank
-        Box(
-            Modifier.fillMaxWidth().height(14.dp).background(Brush.verticalGradient(plankColors))
-        )
-        // its shadow on the wall
-        Box(
-            Modifier.fillMaxWidth().height(8.dp).background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))
-            )
-        )
-        Spacer(Modifier.height(10.dp))
+        ShelfPlank()
     }
+}
+
+/** A wooden plank with its shadow on the wall. */
+@Composable
+internal fun ShelfPlank() {
+    Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.verticalGradient(plankColors)))
+    Box(
+        Modifier.fillMaxWidth().height(8.dp).background(
+            Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))
+        )
+    )
+    Spacer(Modifier.height(10.dp))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -193,7 +196,7 @@ private fun ShelfBook(
 }
 
 @Composable
-private fun Plaque(text: String, modifier: Modifier = Modifier) {
+internal fun Plaque(text: String, modifier: Modifier = Modifier) {
     Surface(color = brass, shape = RoundedCornerShape(3.dp), shadowElevation = 2.dp, modifier = modifier) {
         Text(
             text,
